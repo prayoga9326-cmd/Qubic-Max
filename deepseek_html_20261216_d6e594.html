@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0e17">
+<title>Qubic — Crypto Futures Analyzer</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --surface: #111827;
+    --surface2: #1a2332;
+    --border: #1f2a3a;
+    --text: #e5edf7;
+    --muted: #7a8ba3;
+    --accent: #00d4aa;
+    --accent2: #3b82f6;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --ok: #22c55e;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    overflow-x: hidden;
+    padding-bottom: env(safe-area-inset-bottom, 20px);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ===== SCANLINE & PULSE ANIMATIONS ===== */
+  @keyframes scan {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(200%); }
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(.75); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 12px rgba(0,212,170,.15); }
+    50% { box-shadow: 0 0 24px rgba(0,212,170,.35); }
+  }
+  @keyframes numberPop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.06); color: var(--accent); }
+    100% { transform: scale(1); }
+  }
+
+  .animate-in { animation: fadeUp .35s ease both; }
+
+  /* ===== HEADER ===== */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10,14,23,.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #00d4aa, #3b82f6);
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 16px; color: #0a0e17;
+    position: relative; overflow: hidden;
+    animation: glow 2.5s ease-in-out infinite;
+  }
+  .logo::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    animation: scan 2.2s linear infinite;
+  }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: -.3px; }
+  .brand span { color: var(--accent); }
+  .live-badge {
+    margin-left: auto; display: flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 600; color: var(--accent);
+    background: rgba(0,212,170,.1); padding: 4px 9px; border-radius: 20px;
+    border: 1px solid rgba(0,212,170,.2);
+  }
+  .live-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    animation: pulse-dot 1.2s infinite;
+  }
+
+  /* ===== AI SCANNER BAR ===== */
+  .ai-scanner {
+    margin: 12px 16px 0;
+    background: linear-gradient(135deg, rgba(0,212,170,.08), rgba(59,130,246,.08));
+    border: 1px solid rgba(0,212,170,.18);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex; align-items: center; gap: 10px;
+    position: relative; overflow: hidden;
+  }
+  .ai-scanner::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0,212,170,.06), transparent);
+    animation: scan 3s linear infinite;
+  }
+  .ai-icon {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: rgba(0,212,170,.15);
+    display: grid; place-items: center; font-size: 15px;
+    animation: float 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .ai-text { font-size: 11px; color: var(--muted); }
+  .ai-text strong { color: var(--accent); font-weight: 600; display: block; font-size: 12px; }
+  .ai-progress {
+    margin-left: auto; width: 48px; height: 4px; border-radius: 4px;
+    background: var(--surface2); overflow: hidden; flex-shrink: 0;
+  }
+  .ai-progress i {
+    display: block; height: 100%; width: 40%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    animation: scan 1.8s ease-in-out infinite;
+  }
+
+  /* ===== SEARCH ===== */
+  .search-wrap { padding: 12px 16px 0; }
+  .search-box {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 14px;
+  }
+  .search-box input {
+    flex: 1; background: none; border: none; outline: none;
+    color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  .search-box input::placeholder { color: var(--muted); }
+  .search-box svg { width: 18px; height: 18px; stroke: var(--muted); fill: none; stroke-width: 2; }
+
+  /* ===== LAYOUT ===== */
+  .container { padding: 12px 16px; }
+
+  .section-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .8px; color: var(--muted); margin-bottom: 10px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* ===== TOKEN LIST ===== */
+  .token-list { display: flex; flex-direction: column; gap: 6px; }
+  .token-row {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px;
+    cursor: pointer; transition: border-color .2s, background .2s;
+    animation: fadeUp .3s ease both;
+  }
+  .token-row:active { background: var(--surface2); }
+  .token-row.active {
+    border-color: var(--accent);
+    background: rgba(0,212,170,.06);
+  }
+  .token-rank {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--surface2); display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; color: var(--muted); flex-shrink: 0;
+  }
+  .token-row.active .token-rank { background: rgba(0,212,170,.15); color: var(--accent); }
+  .token-info { flex: 1; min-width: 0; }
+  .token-symbol { font-weight: 700; font-size: 14px; }
+  .token-name { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .token-price { text-align: right; flex-shrink: 0; }
+  .token-price .p { font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .token-price .c { font-size: 11px; font-weight: 600; }
+  .c.up { color: var(--ok); }
+  .c.down { color: var(--danger); }
+  .price-flash { animation: numberPop .4s ease; }
+
+  /* ===== ANALYSIS PANEL ===== */
+  .analysis-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-top: 12px;
+    animation: fadeUp .4s ease both;
+    position: relative; overflow: hidden;
+  }
+  .analysis-panel::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scan 2.5s linear infinite;
+  }
+  .ap-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .ap-pair { font-size: 18px; font-weight: 800; }
+  .ap-timeframe { font-size: 10px; color: var(--muted); background: var(--surface2); padding: 3px 8px; border-radius: 6px; }
+
+  .price-hero {
+    display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px;
+  }
+  .price-hero .big { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .price-hero .chg { font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .chg.up { background: rgba(34,197,94,.12); color: var(--ok); }
+  .chg.down { background: rgba(239,68,68,.12); color: var(--danger); }
+
+  /* ===== INDICATOR GRID ===== */
+  .ind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 12px; }
+  .ind-card {
+    background: var(--surface2); border-radius: 10px; padding: 9px 10px;
+    border-left: 3px solid var(--border);
+    animation: fadeUp .35s ease both;
+  }
+  .ind-card.bull { border-left-color: var(--ok); }
+  .ind-card.bear { border-left-color: var(--danger); }
+  .ind-card.neutral { border-left-color: var(--warn); }
+  .ind-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .ind-value { font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .ind-value.bull { color: var(--ok); }
+  .ind-value.bear { color: var(--danger); }
+  .ind-value.neutral { color: var(--warn); }
+
+  /* ===== TRADE SETUP ===== */
+  .trade-setup {
+    background: linear-gradient(135deg, rgba(0,212,170,.07), rgba(59,130,246,.05));
+    border: 1px solid rgba(0,212,170,.2);
+    border-radius: 12px; padding: 12px; margin-bottom: 12px;
+  }
+  .ts-title { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px; }
+  .ts-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.06); }
+  .ts-row:last-child { border-bottom: none; }
+  .ts-label { font-size: 12px; color: var(--muted); }
+  .ts-val { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ts-val.entry { color: var(--accent2); }
+  .ts-val.sl { color: var(--danger); }
+  .ts-val.tp { color: var(--ok); }
+
+  .rr-bar {
+    margin-top: 8px; height: 6px; border-radius: 6px; background: var(--surface2);
+    overflow: hidden; display: flex;
+  }
+  .rr-bar .risk { background: var(--danger); }
+  .rr-bar .reward { background: var(--ok); }
+
+  /* ===== AI REVIEW ===== */
+  .ai-review {
+    background: var(--surface2); border-radius: 12px; padding: 12px;
+    margin-top: 12px; border: 1px solid rgba(59,130,246,.18);
+  }
+  .ai-review-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ai-review-head .ic {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: rgba(59,130,246,.15); display: grid; place-items: center;
+    font-size: 12px;
+  }
+  .ai-review-head span { font-size: 12px; font-weight: 700; color: var(--accent2); }
+  .ai-review-body { font-size: 12px; color: var(--muted); line-height: 1.6; white-space: pre-wrap; }
+  .ai-review-body strong { color: var(--text); }
+
+  /* ===== CHART CANVAS ===== */
+  .chart-wrap {
+    margin-top: 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px; overflow: hidden;
+  }
+  #chartCanvas { width: 100%; height: 180px; display: block; }
+
+  /* ===== RISK/REWARD CALCULATOR ===== */
+  .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .calc-field { background: var(--surface2); border-radius: 8px; padding: 8px; }
+  .calc-field label { font-size: 10px; color: var(--muted); display: block; margin-bottom: 3px; }
+  .calc-field input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; color: var(--text); font-size: 13px;
+    font-weight: 600; outline: none; font-family: inherit;
+  }
+  .calc-result {
+    margin-top: 8px; text-align: center; font-size: 13px; font-weight: 700;
+    padding: 8px; border-radius: 8px; background: var(--surface2);
+  }
+
+  /* ===== SKELETON ===== */
+  .skeleton {
+    background: linear-gradient(90deg, var(--surface2) 25%, #243044 50%, var(--surface2) 75%);
+    background-size: 200% 100%; animation: shimmer 1.4s infinite;
+    border-radius: 8px; height: 14px;
+  }
+
+  /* ===== TAB BAR ===== */
+  .tab-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+    background: rgba(10,14,23,.95); backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .tab-btn {
+    background: none; border: none; color: var(--muted);
+    font-size: 10px; font-weight: 600; display: flex; flex-direction: column;
+    align-items: center; gap: 3px; padding: 4px 16px; cursor: pointer;
+    font-family: inherit; transition: color .2s;
+  }
+  .tab-btn .tb-ic { font-size: 18px; }
+  .tab-btn.active { color: var(--accent); }
+
+  .view { display: none; padding-bottom: 76px; }
+  .view.active { display: block; }
+
+  /* ===== MISC ===== */
+  .muted { color: var(--muted); font-size: 11px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; }
+  .toast {
+    position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%);
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 16px; border-radius: 20px;
+    font-size: 12px; font-weight: 600; z-index: 100;
+    opacity: 0; transition: opacity .3s, transform .3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
+
+  /* scrollbar hide */
+  ::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Q</div>
+  <div class="brand">Qubic<span>.</span></div>
+  <div class="live-badge"><i class="live-dot"></i> LIVE</div>
+</header>
+
+<div class="ai-scanner">
+  <div class="ai-icon">◈</div>
+  <div class="ai-text">
+    <strong id="scannerStatus">Mengambil data multi-exchange…</strong>
+    <span id="scannerDetail">Binance Futures · DefiLlama · SMC Engine</span>
+  </div>
+  <div class="ai-progress"><i></i></div>
+</div>
+
+<!-- ===== VIEW: MARKET ===== -->
+<div id="view-market" class="view active">
+  <div class="search-wrap">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="searchInput" type="text" placeholder="Cari token… (BTC, ETH, SOL)" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="section-title">Top 100 Futures Pairs <span id="pairCount" class="muted" style="font-weight:400"></span></div>
+    <div id="tokenList" class="token-list"></div>
+
+    <!-- Analysis Panel injected here -->
+    <div id="analysisContainer"></div>
+  </div>
+</div>
+
+<!-- ===== VIEW: RISK/REWARD ===== -->
+<div id="view-risk" class="view">
+  <div class="container">
+    <div class="section-title">Kalkulator Risk / Reward</div>
+    <div class="analysis-panel">
+      <div class="calc-grid">
+        <div class="calc-field"><label>Harga Entry</label><input id="rrEntry" type="number" step="any" placeholder="0"></div>
+        <div class="calc-field"><label>Stop Loss</label><input id="rrSL" type="number" step="any" placeholder="0"></div>
+        <div class="calc-field"><label>Take Profit 1</label><input id="rrTP1" type="number" step="any" placeholder="0"></div>
+        <div class="calc-field"><label>Take Profit 2</label><input id="rrTP2" type="number" step="any" placeholder="0"></div>
+      </div>
+      <div id="rrResult" class="calc-result">Isi harga untuk menghitung R:R</div>
+    </div>
+    <div class="section-title" style="margin-top:16px">Panduan Singkat</div>
+    <div class="analysis-panel" style="font-size:12px;color:var(--muted);line-height:1.7">
+      <strong style="color:var(--text)">R:R = (TP − Entry) / (Entry − SL)</strong><br>
+      • R:R ≥ 2.0 → Layak dipertimbangkan<br>
+      • R:R 1.5–2.0 → Cukup, tapi selektif<br>
+      • R:R < 1.5 → Risiko terlalu besar relatif terhadap reward
+    </div>
+  </div>
+</div>
+
+<!-- ===== VIEW: AI ===== -->
+<div id="view-ai" class="view">
+  <div class="container">
+    <div class="section-title">Qubic AI Review</div>
+    <div class="analysis-panel">
+      <div class="ap-header">
+        <div class="ap-pair" id="aiPairLabel">—</div>
+        <div class="ap-timeframe">Real-time SMC</div>
+      </div>
+      <div id="aiReviewContent" class="ai-review-body" style="min-height:120px">
+        Pilih token di tab Market untuk melihat review AI.
+      </div>
+    </div>
+    <div class="section-title" style="margin-top:16px">Cara Kerja</div>
+    <div class="analysis-panel" style="font-size:12px;color:var(--muted);line-height:1.7">
+      Qubic AI menggunakan <strong style="color:var(--text)">engine SMC (Smart Money Concepts)</strong> yang menghitung secara lokal di HP kamu:
+      Order Block, Fair Value Gap, Liquidity Sweep, BOS/CHoCH, Support/Resistance, Tren, Volume, dan Candle Pullback.
+      Hasilnya dirangkum menjadi review terstruktur tanpa perlu mengirim data ke server eksternal.
+    </div>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" data-view="market"><span class="tb-ic">◈</span>Market</button>
+  <button class="tab-btn" data-view="risk"><span class="tb-ic">⚖</span>R:R</button>
+  <button class="tab-btn" data-view="ai"><span class="tb-ic">✦</span>AI Review</button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+/* ============================================================
+   QUBIC ENGINE
+   ============================================================ */
+
+const BINANCE_FAPI = 'https://fapi.binance.com';
+const BINANCE_WS = 'wss://fstream.binance.com';
+const DEFILLAMA_API = 'https://api.llama.fi';
+
+/* ---------- STATE ---------- */
+const state = {
+  pairs: [],                 // { symbol, baseAsset, price, change, volume }
+  selectedSymbol: null,
+  klines: [],
+  indicators: null,
+  tickerMap: {},
+  ws: null,
+  wsReconnectTimer: null,
+  analysisRunning: false,
+};
+
+/* ---------- DOM ---------- */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const tokenListEl = $('#tokenList');
+const analysisContainer = $('#analysisContainer');
+const scannerStatus = $('#scannerStatus');
+const scannerDetail = $('#scannerDetail');
+const searchInput = $('#searchInput');
+
+/* ---------- TOAST ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+/* ============================================================
+   1. FETCH PAIRS (Binance Futures Exchange Info)
+   ============================================================ */
+async function fetchPairs() {
+  const res = await fetch(`${BINANCE_FAPI}/fapi/v1/exchangeInfo`);
+  const data = await res.json();
+  const usdtPerps = data.symbols
+    .filter(s =>
+      s.contractType === 'PERPETUAL' &&
+      s.quoteAsset === 'USDT' &&
+      s.status === 'TRADING'
+    )
+    .sort((a, b) => a.symbol.localeCompare(b.symbol))
+    .slice(0, 100);
+
+  state.pairs = usdtPerps.map(s => ({
+    symbol: s.symbol,
+    baseAsset: s.baseAsset,
+    price: 0,
+    change: 0,
+    volume: 0,
+  }));
+
+  // populate tickerMap placeholders
+  state.pairs.forEach(p => { state.tickerMap[p.symbol] = p; });
+
+  $('#pairCount').textContent = `(${state.pairs.length})`;
+  renderTokenList();
+  return state.pairs;
+}
+
+/* ============================================================
+   2. WEBSOCKET LIVE PRICES (all market miniTicker)
+   ============================================================ */
+function connectWebSocket() {
+  if (state.ws) { try { state.ws.close(); } catch(e){} }
+
+  const ws = new WebSocket(`${BINANCE_WS}/ws/!miniTicker@arr`);
+  state.ws = ws;
+
+  ws.onopen = () => {
+    scannerDetail.textContent = 'WebSocket connected · real-time prices';
+    toast('Terhubung ke feed real-time');
+  };
+
+  ws.onmessage = (ev) => {
+    try {
+      const arr = JSON.parse(ev.data);
+      let updated = false;
+      for (const t of arr) {
+        if (t.s && t.s.endsWith('USDT') && state.tickerMap[t.s]) {
+          const prev = state.tickerMap[t.s].price;
+          state.tickerMap[t.s].price = parseFloat(t.c);
+          state.tickerMap[t.s].change = parseFloat(t.P);
+          state.tickerMap[t.s].volume = parseFloat(t.q);
+          if (prev !== state.tickerMap[t.s].price) updated = true;
+        }
+      }
+      if (updated) {
+        updatePricesInDOM();
+      }
+    } catch (e) { /* ignore malformed */ }
+  };
+
+  ws.onclose = () => {
+    clearTimeout(state.wsReconnectTimer);
+    state.wsReconnectTimer = setTimeout(connectWebSocket, 2500);
+  };
+
+  ws.onerror = () => { try { ws.close(); } catch(e){} };
+}
+
+/* ============================================================
+   3. TOKEN LIST RENDER
+   ============================================================ */
+let listRenderScheduled = false;
+function renderTokenList() {
+  if (listRenderScheduled) return;
+  listRenderScheduled = true;
+  requestAnimationFrame(() => {
+    listRenderScheduled = false;
+    const filter = (searchInput.value || '').toUpperCase().trim();
+    const filtered = state.pairs.filter(p =>
+      !filter || p.symbol.includes(filter) || p.baseAsset.includes(filter)
+    );
+
+    tokenListEl.innerHTML = filtered.map((p, i) => {
+      const price = p.price ? formatPrice(p.price) : '—';
+      const chg = p.change;
+      const chgClass = chg >= 0 ? 'up' : 'down';
+      const chgText = p.price ? `${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%` : '—';
+      const active = p.symbol === state.selectedSymbol ? ' active' : '';
+      return `
+        <div class="token-row${active}" data-symbol="${p.symbol}" style="animation-delay:${Math.min(i * 8, 200)}ms">
+          <div class="token-rank">${i + 1}</div>
+          <div class="token-info">
+            <div class="token-symbol">${p.baseAsset}<span style="color:var(--muted);font-weight:400">/USDT</span></div>
+            <div class="token-name">${p.symbol} · Perpetual</div>
+          </div>
+          <div class="token-price">
+            <div class="p" data-price="${p.symbol}">${price}</div>
+            <div class="c ${chgClass}" data-change="${p.symbol}">${chgText}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Attach click handlers
+    tokenListEl.querySelectorAll('.token-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const sym = row.dataset.symbol;
+        selectSymbol(sym);
+      });
+    });
+  });
+}
+
+function updatePricesInDOM() {
+  const filter = (searchInput.value || '').toUpperCase().trim();
+  const filtered = state.pairs.filter(p =>
+    !filter || p.symbol.includes(filter) || p.baseAsset.includes(filter)
+  );
+  filtered.forEach(p => {
+    const priceEl = tokenListEl.querySelector(`[data-price="${p.symbol}"]`);
+    const chgEl = tokenListEl.querySelector(`[data-change="${p.symbol}"]`);
+    if (priceEl && p.price) {
+      const newText = formatPrice(p.price);
+      if (priceEl.textContent !== newText) {
+        priceEl.textContent = newText;
+        priceEl.classList.remove('price-flash');
+        void priceEl.offsetWidth;
+        priceEl.classList.add('price-flash');
+      }
+    }
+    if (chgEl && p.price) {
+      chgEl.textContent = `${p.change >= 0 ? '+' : ''}${p.change.toFixed(2)}%`;
+      chgEl.className = `c ${p.change >= 0 ? 'up' : 'down'}`;
+    }
+  });
+}
+
+function formatPrice(p) {
+  if (p >= 1000) return p.toFixed(2);
+  if (p >= 1) return p.toFixed(4);
+  if (p >= 0.01) return p.toFixed(5);
+  return p.toFixed(8);
+}
+
+/* ============================================================
+   4. SELECT SYMBOL & RUN ANALYSIS
+   ============================================================ */
+async function selectSymbol(symbol) {
+  state.selectedSymbol = symbol;
+  renderTokenList(); // highlight active
+
+  scannerStatus.textContent = `Menganalisa ${symbol.replace('USDT','')}…`;
+  scannerDetail.textContent = 'Fetch Klines → SMC Engine → DefiLlama';
+
+  analysisContainer.innerHTML = `
+    <div class="analysis-panel animate-in">
+      <div class="skeleton" style="width:60%;height:20px;margin-bottom:10px"></div>
+      <div class="skeleton" style="width:40%;height:28px;margin-bottom:12px"></div>
+      <div class="ind-grid">
+        ${Array(6).fill('<div class="skeleton" style="height:52px"></div>').join('')}
+      </div>
+    </div>`;
+
+  try {
+    const klines = await fetchKlines(symbol);
+    state.klines = klines;
+    const ind = computeSMC(klines);
+    state.indicators = ind;
+
+    renderAnalysis(symbol, ind);
+    drawChart(klines, ind);
+
+    scannerStatus.textContent = `Analisis ${symbol.replace('USDT','')} selesai`;
+    scannerDetail.textContent = `SMC: OB ${ind.orderBlocks.length} · FVG ${ind.fvgs.length} · Sweep ${ind.liquiditySweeps.length}`;
+
+    // Update AI tab
+    renderAIReview(symbol, ind);
+
+  } catch (err) {
+    console.error(err);
+    analysisContainer.innerHTML = `<div class="analysis-panel"><p style="color:var(--danger)">Gagal memuat data untuk ${symbol}. Coba lagi.</p></div>`;
+    scannerStatus.textContent = 'Gagal mengambil data';
+  }
+}
+
+/* ============================================================
+   5. FETCH KLINES (1H, 200 candles)
+   ============================================================ */
+async function fetchKlines(symbol, interval = '1h', limit = 200) {
+  const url = `${BINANCE_FAPI}/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Klines HTTP ${res.status}`);
+  const raw = await res.json();
+  return raw.map(k => ({
+    time: k[0],
+    open: parseFloat(k[1]),
+    high: parseFloat(k[2]),
+    low: parseFloat(k[3]),
+    close: parseFloat(k[4]),
+    volume: parseFloat(k[5]),
+  }));
+}
+
+/* ============================================================
+   6. SMC ENGINE (self-contained, no external deps)
+   ============================================================ */
+function computeSMC(candles) {
+  const n = candles.length;
+  const closes = candles.map(c => c.close);
+  const highs = candles.map(c => c.high);
+  const lows = candles.map(c => c.low);
+  const volumes = candles.map(c => c.volume);
+
+  /* ---- Swing Highs / Lows (fractal, lookback 3) ---- */
+  const swings = [];
+  const lb = 3;
+  for (let i = lb; i < n - lb; i++) {
+    let isHigh = true, isLow = true;
+    for (let j = 1; j <= lb; j++) {
+      if (highs[i] <= highs[i - j] || highs[i] <= highs[i + j]) isHigh = false;
+      if (lows[i] >= lows[i - j] || lows[i] >= lows[i + j]) isLow = false;
+    }
+    if (isHigh) swings.push({ type: 'high', price: highs[i], index: i, time: candles[i].time });
+    if (isLow) swings.push({ type: 'low', price: lows[i], index: i, time: candles[i].time });
+  }
+  swings.sort((a, b) => a.index - b.index);
+
+  /* ---- Order Blocks (simplified: last opposing candle before impulsive move) ---- */
+  const orderBlocks = [];
+  for (let i = 2; i < n - 2; i++) {
+    const body = Math.abs(closes[i] - candles[i].open);
+    const range = highs[i] - lows[i];
+    if (range === 0) continue;
+    const bodyRatio = body / range;
+
+    // Bullish OB: bearish candle followed by strong bullish move
+    if (closes[i] < candles[i].open && bodyRatio > 0.3 &&
+        closes[i + 1] > highs[i] && closes[i + 2] > closes[i + 1]) {
+      orderBlocks.push({
+        type: 'bullish',
+        top: highs[i],
+        bottom: lows[i],
+        index: i,
+        mitigated: false,
+      });
+    }
+    // Bearish OB: bullish candle followed by strong bearish move
+    if (closes[i] > candles[i].open && bodyRatio > 0.3 &&
+        closes[i + 1] < lows[i] && closes[i + 2] < closes[i + 1]) {
+      orderBlocks.push({
+        type: 'bearish',
+        top: highs[i],
+        bottom: lows[i],
+        index: i,
+        mitigated: false,
+      });
+    }
+  }
+  // Mark mitigated
+  const lastPrice = closes[n - 1];
+  orderBlocks.forEach(ob => {
+    for (let i = ob.index + 2; i < n; i++) {
+      if (ob.type === 'bullish' && lows[i] <= ob.top) { ob.mitigated = true; break; }
+      if (ob.type === 'bearish' && highs[i] >= ob.bottom) { ob.mitigated = true; break; }
+    }
+  });
+
+  /* ---- Fair Value Gaps (3-candle imbalance) ---- */
+  const fvgs = [];
+  for (let i = 1; i < n - 1; i++) {
+    // Bullish FVG: low[i+1] > high[i-1]
+    if (lows[i + 1] > highs[i - 1]) {
+      fvgs.push({
+        type: 'bullish',
+        top: lows[i + 1],
+        bottom: highs[i - 1],
+        index: i,
+        mitigated: false,
+      });
+    }
+    // Bearish FVG: high[i+1] < low[i-1]
+    if (highs[i + 1] < lows[i - 1]) {
+      fvgs.push({
+        type: 'bearish',
+        top: lows[i - 1],
+        bottom: highs[i + 1],
+        index: i,
+        mitigated: false,
+      });
+    }
+  }
+  fvgs.forEach(fvg => {
+    for (let i = fvg.index + 2; i < n; i++) {
+      if (fvg.type === 'bullish' && lows[i] <= fvg.top) { fvg.mitigated = true; break; }
+      if (fvg.type === 'bearish' && highs[i] >= fvg.bottom) { fvg.mitigated = true; break; }
+    }
+  });
+
+  /* ---- Liquidity Sweeps (wick beyond recent swing, close back inside) ---- */
+  const liquiditySweeps = [];
+  const recentSwings = swings.slice(-20);
+  recentSwings.forEach(sw => {
+    for (let i = sw.index + 1; i < Math.min(n, sw.index + 15); i++) {
+      if (sw.type === 'high' && highs[i] > sw.price && closes[i] < sw.price) {
+        liquiditySweeps.push({ type: 'bearish', price: sw.price, index: i });
+      }
+      if (sw.type === 'low' && lows[i] < sw.price && closes[i] > sw.price) {
+        liquiditySweeps.push({ type: 'bullish', price: sw.price, index: i });
+      }
+    }
+  });
+  // dedupe
+  const seenSweep = new Set();
+  const uniqueSweeps = liquiditySweeps.filter(s => {
+    const key = `${s.index}-${s.price}`;
+    if (seenSweep.has(key)) return false;
+    seenSweep.add(key); return true;
+  });
+
+  /* ---- Support / Resistance (from recent swings) ---- */
+  const supports = swings.filter(s => s.type === 'low' && s.index > n - 80).map(s => s.price);
+  const resistances = swings.filter(s => s.type === 'high' && s.index > n - 80).map(s => s.price);
+  const nearestSupport = supports.length ? Math.max(...supports.filter(p => p <= lastPrice)) : null;
+  const nearestResistance = resistances.length ? Math.min(...resistances.filter(p => p >= lastPrice)) : null;
+
+  /* ---- Trend (EMA20 vs EMA50 + slope) ---- */
+  const ema20 = ema(closes, 20);
+  const ema50 = ema(closes, 50);
+  const lastEma20 = ema20[ema20.length - 1];
+  const lastEma50 = ema50[ema50.length - 1];
+  let trend = 'sideways';
+  if (lastEma20 > lastEma50 && closes[n - 1] > lastEma20) trend = 'uptrend';
+  else if (lastEma20 < lastEma50 && closes[n - 1] < lastEma20) trend = 'downtrend';
+  else if (lastEma20 > lastEma50) trend = 'uptrend (lemah)';
+  else if (lastEma20 < lastEma50) trend = 'downtrend (lemah)';
+
+  /* ---- BOS / CHoCH (simplified) ---- */
+  let bos = null;
+  const lastSwings = swings.slice(-6);
+  const lastSwingHigh = lastSwings.filter(s => s.type === 'high').pop();
+  const lastSwingLow = lastSwings.filter(s => s.type === 'low').pop();
+  if (lastSwingHigh && closes[n - 1] > lastSwingHigh.price) bos = { type: 'bullish', level: lastSwingHigh.price };
+  if (lastSwingLow && closes[n - 1] < lastSwingLow.price) bos = { type: 'bearish', level: lastSwingLow.price };
+
+  /* ---- Volume analysis ---- */
+  const avgVol20 = volumes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+  const lastVol = volumes[n - 1];
+  const volRatio = avgVol20 ? lastVol / avgVol20 : 1;
+  const volumeSignal = volRatio > 1.5 ? 'Spike' : volRatio > 1.1 ? 'Di atas rata-rata' : volRatio < 0.7 ? 'Sepi' : 'Normal';
+
+  /* ---- Candle Pullback (last candle vs recent impulse) ---- */
+  const lastCandle = candles[n - 1];
+  const prevCandle = candles[n - 2];
+  const bodyLast = Math.abs(lastCandle.close - lastCandle.open);
+  const rangeLast = lastCandle.high - lastCandle.low;
+  const isPullback = rangeLast > 0 && bodyLast / rangeLast < 0.4 && trend !== 'sideways';
+
+  /* ---- ATR (14) ---- */
+  const atr14 = atr(candles, 14);
+  const lastATR = atr14[atr14.length - 1];
+
+  /* ---- Unmitigated zones near price ---- */
+  const nearOB = orderBlocks.filter(ob => !ob.mitigated && Math.abs((ob.top + ob.bottom) / 2 - lastPrice) < lastATR * 3);
+  const nearFVG = fvgs.filter(f => !f.mitigated && Math.abs((f.top + f.bottom) / 2 - lastPrice) < lastATR * 3);
+
+  return {
+    lastPrice, trend, bos, volumeSignal, volRatio, isPullback,
+    lastATR, nearestSupport, nearestResistance,
+    orderBlocks, fvgs, liquiditySweeps: uniqueSweeps,
+    nearOB, nearFVG,
+    ema20: lastEma20, ema50: lastEma50,
+    swingHigh: lastSwingHigh ? lastSwingHigh.price : null,
+    swingLow: lastSwingLow ? lastSwingLow.price : null,
+  };
+}
+
+/* ---------- Indicators helpers ---------- */
+function ema(arr, period) {
+  const k = 2 / (period + 1);
+  const out = [];
+  let prev = arr[0];
+  for (let i = 0; i < arr.length; i++) {
+    prev = i === 0 ? arr[0] : arr[i] * k + prev * (1 - k);
+    out.push(prev);
+  }
+  return out;
+}
+
+function atr(candles, period) {
+  const tr = candles.map((c, i) => {
+    if (i === 0) return c.high - c.low;
+    const prevClose = candles[i - 1].close;
+    return Math.max(c.high - c.low, Math.abs(c.high - prevClose), Math.abs(c.low - prevClose));
+  });
+  return ema(tr, period);
+}
+
+/* ============================================================
+   7. RENDER ANALYSIS PANEL
+   ============================================================ */
+function renderAnalysis(symbol, ind) {
+  const pair = state.tickerMap[symbol] || state.pairs.find(p => p.symbol === symbol);
+  const price = ind.lastPrice;
+  const chg = pair ? pair.change : 0;
+  const base = symbol.replace('USDT', '');
+
+  /* ---- Trade Setup ---- */
+  const isBull = ind.trend.includes('uptrend');
+  const entry = price;
+  const slBuffer = ind.lastATR * 1.2;
+  const tp1Buffer = ind.lastATR * 2.2;
+  const tp2Buffer = ind.lastATR * 3.8;
+
+  let sl, tp1, tp2;
+  if (isBull) {
+    sl = entry - slBuffer;
+    tp1 = entry + tp1Buffer;
+    tp2 = entry + tp2Buffer;
+  } else {
+    sl = entry + slBuffer;
+    tp1 = entry - tp1Buffer;
+    tp2 = entry - tp2Buffer;
+  }
+  const risk = Math.abs(entry - sl);
+  const reward = Math.abs(tp1 - entry);
+  const rr = risk > 0 ? reward / risk : 0;
+
+  /* ---- Indicator cards ---- */
+  const cards = [
+    { label: 'Order Block', value: ind.nearOB.length ? `${ind.nearOB.length} dekat harga` : `${ind.orderBlocks.length} total`, cls: ind.nearOB.length ? (isBull ? 'bull' : 'bear') : 'neutral' },
+    { label: 'FVG', value: ind.nearFVG.length ? `${ind.nearFVG.length} belum mitigated` : `${ind.fvgs.length} total`, cls: ind.nearFVG.length ? (isBull ? 'bull' : 'bear') : 'neutral' },
+    { label: 'Liquidity Sweep', value: ind.liquiditySweeps.length ? `${ind.liquiditySweeps.length} terdeteksi` : 'Tidak ada', cls: ind.liquiditySweeps.length ? 'neutral' : 'neutral' },
+    { label: 'Tren', value: ind.trend, cls: isBull ? 'bull' : ind.trend.includes('downtrend') ? 'bear' : 'neutral' },
+    { label: 'BOS / CHoCH', value: ind.bos ? `${ind.bos.type} @ ${formatPrice(ind.bos.level)}` : 'Belum ada', cls: ind.bos ? (ind.bos.type === 'bullish' ? 'bull' : 'bear') : 'neutral' },
+    { label: 'Volume', value: `${ind.volumeSignal} (${ind.volRatio.toFixed(1)}x)`, cls: ind.volRatio > 1.2 ? 'bull' : ind.volRatio < 0.8 ? 'bear' : 'neutral' },
+    { label: 'Pullback', value: ind.isPullback ? 'Ya — potensi kelanjutan' : 'Tidak signifikan', cls: ind.isPullback ? 'neutral' : 'neutral' },
+    { label: 'Support / Res.', value: `${ind.nearestSupport ? formatPrice(ind.nearestSupport) : '—'} / ${ind.nearestResistance ? formatPrice(ind.nearestResistance) : '—'}`, cls: 'neutral' },
+  ];
+
+  analysisContainer.innerHTML = `
+    <div class="analysis-panel animate-in" id="analysisPanel">
+      <div class="ap-header">
+        <div class="ap-pair">${base}<span style="color:var(--muted);font-weight:400;font-size:13px">/USDT</span></div>
+        <div class="ap-timeframe">1H · SMC</div>
+      </div>
+
+      <div class="price-hero">
+        <div class="big" id="apPrice">${formatPrice(price)}</div>
+        <div class="chg ${chg >= 0 ? 'up' : 'down'}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</div>
+      </div>
+
+      <div class="ind-grid">
+        ${cards.map((c, i) => `
+          <div class="ind-card ${c.cls}" style="animation-delay:${i * 30}ms">
+            <div class="ind-label">${c.label}</div>
+            <div class="ind-value ${c.cls}">${c.value}</div>
+          </div>`).join('')}
+      </div>
+
+      <div class="trade-setup">
+        <div class="ts-title">◈ Zona Trade (Berbasis ATR + SMC)</div>
+        <div class="ts-row"><span class="ts-label">Entry</span><span class="ts-val entry">${formatPrice(entry)}</span></div>
+        <div class="ts-row"><span class="ts-label">Stop Loss</span><span class="ts-val sl">${formatPrice(sl)}</span></div>
+        <div class="ts-row"><span class="ts-label">Take Profit 1</span><span class="ts-val tp">${formatPrice(tp1)}</span></div>
+        <div class="ts-row"><span class="ts-label">Take Profit 2</span><span class="ts-val tp">${formatPrice(tp2)}</span></div>
+        <div class="ts-row"><span class="ts-label">Risk : Reward (TP1)</span><span class="ts-val" style="color:${rr >= 2 ? 'var(--ok)' : rr >= 1.5 ? 'var(--warn)' : 'var(--danger)'}">1 : ${rr.toFixed(2)}</span></div>
+        <div class="rr-bar"><div class="risk" style="width:${Math.min(50, 50 / (1 + rr))}%"></div><div class="reward" style="width:${Math.min(50, 50 * rr / (1 + rr))}%"></div></div>
+      </div>
+
+      <div class="ai-review">
+        <div class="ai-review-head"><div class="ic">✦</div><span>Qubic Quick Review</span></div>
+        <div class="ai-review-body">${buildQuickReview(base, ind, entry, sl, tp1, rr)}</div>
+      </div>
+
+      <div class="chart-wrap"><canvas id="chartCanvas"></canvas></div>
+    </div>`;
+
+  // Update AI tab label
+  $('#aiPairLabel').textContent = `${base}/USDT`;
+}
+
+function buildQuickReview(base, ind, entry, sl, tp1, rr) {
+  const dir = ind.trend.includes('uptrend') ? 'bullish' : ind.trend.includes('downtrend') ? 'bearish' : 'netral';
+  const lines = [];
+  lines.push(`<strong>${base}</strong> saat ini dalam <strong>${ind.trend}</strong> (${dir}).`);
+  if (ind.nearOB.length) lines.push(`Terdapat <strong>${ind.nearOB.length} Order Block</strong> yang belum mitigated di sekitar harga — area potensial untuk reaksi.`);
+  if (ind.nearFVG.length) lines.push(`<strong>${ind.nearFVG.length} FVG</strong> belum terisi, bisa menjadi magnet harga jangka pendek.`);
+  if (ind.liquiditySweeps.length) lines.push(`<strong>${ind.liquiditySweeps.length} liquidity sweep</strong> terdeteksi — indikasi stop hunt yang bisa memicu reversal.`);
+  if (ind.bos) lines.push(`Struktur <strong>BOS ${ind.bos.type}</strong> di level <strong>${formatPrice(ind.bos.level)}</strong> — konfirmasi kelanjutan arah.`);
+  lines.push(`Volume saat ini <strong>${ind.volumeSignal.toLowerCase()}</strong>. ${ind.isPullback ? 'Candle terakhir menunjukkan pullback — waspadai kelanjutan tren.' : 'Tidak ada pullback signifikan.'}`);
+  lines.push(`Setup: Entry <strong>${formatPrice(entry)}</strong>, SL <strong>${formatPrice(sl)}</strong>, TP1 <strong>${formatPrice(tp1)}</strong> → R:R <strong>1:${rr.toFixed(2)}</strong>.`);
+  return lines.join('<br>');
+}
+
+/* ============================================================
+   8. CHART (Canvas 2D — lightweight, mobile-friendly)
+   ============================================================ */
+function drawChart(candles, ind) {
+  const canvas = $('#chartCanvas');
+  if (!canvas) return;
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const W = wrap.clientWidth - 16;
+  const H = 180;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const data = candles.slice(-60);
+  const n = data.length;
+  const highs = data.map(c => c.high);
+  const lows = data.map(c => c.low);
+  const maxP = Math.max(...highs);
+  const minP = Math.min(...lows);
+  const pad = (maxP - minP) * 0.08 || 1;
+  const yMax = maxP + pad, yMin = minP - pad;
+  const y = (p) => H - ((p - yMin) / (yMax - yMin)) * H;
+  const cw = W / n;
+  const bodyW = Math.max(2, cw * 0.65);
+
+  // background
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(0, 0, W, H);
+
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,.04)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    const yy = (H / 4) * i;
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+  }
+
+  // candles
+  data.forEach((c, i) => {
+    const x = i * cw + cw / 2;
+    const bull = c.close >= c.open;
+    ctx.strokeStyle = bull ? '#22c55e' : '#ef4444';
+    ctx.fillStyle = bull ? '#22c55e' : '#ef4444';
+    ctx.lineWidth = 1;
+
+    // wick
+    ctx.beginPath();
+    ctx.moveTo(x, y(c.high));
+    ctx.lineTo(x, y(c.low));
+    ctx.stroke();
+
+    // body
+    const top = y(Math.max(c.open, c.close));
+    const bot = y(Math.min(c.open, c.close));
+    const bh = Math.max(1, bot - top);
+    ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+  });
+
+  // EMA lines
+  const closes = data.map(c => c.close);
+  const ema20 = ema(closes, 20);
+  const ema50 = ema(closes, 50);
+  [[ema20, '#3b82f6'], [ema50, '#f59e0b']].forEach(([line, color]) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    line.forEach((v, i) => {
+      const x = i * cw + cw / 2;
+      if (i === 0) ctx.moveTo(x, y(v)); else ctx.lineTo(x, y(v));
+    });
+    ctx.stroke();
+  });
+
+  // OB zones
+  ind.orderBlocks.slice(-5).forEach(ob => {
+    const x1 = Math.max(0, ob.index - (candles.length - n)) * cw;
+    const x2 = W;
+    const y1 = y(ob.top), y2 = y(ob.bottom);
+    ctx.fillStyle = ob.type === 'bullish' ? 'rgba(34,197,94,.1)' : 'rgba(239,68,68,.1)';
+    ctx.fillRect(Math.max(0, x1), Math.min(y1, y2), x2 - Math.max(0, x1), Math.abs(y2 - y1));
+  });
+
+  // FVG zones
+  ind.fvgs.slice(-5).forEach(f => {
+    const x1 = Math.max(0, f.index - (candles.length - n)) * cw;
+    const x2 = W;
+    const y1 = y(f.top), y2 = y(f.bottom);
+    ctx.fillStyle = f.type === 'bullish' ? 'rgba(0,212,170,.08)' : 'rgba(239,68,68,.08)';
+    ctx.fillRect(Math.max(0, x1), Math.min(y1, y2), x2 - Math.max(0, x1), Math.abs(y2 - y1));
+  });
+
+  // last price line
+  const lastY = y(ind.lastPrice);
+  ctx.strokeStyle = 'rgba(0,212,170,.6)';
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath(); ctx.moveTo(0, lastY); ctx.lineTo(W, lastY); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // label
+  ctx.fillStyle = '#00d4aa';
+  ctx.font = 'bold 10px -apple-system, sans-serif';
+  ctx.fillText(formatPrice(ind.lastPrice), W - 66, lastY - 5);
+}
+
+/* ============================================================
+   9. AI REVIEW TAB
+   ============================================================ */
+function renderAIReview(symbol, ind) {
+  const base = symbol.replace('USDT', '');
+  const isBull = ind.trend.includes('uptrend');
+  const dir = isBull ? 'BULLISH' : ind.trend.includes('downtrend') ? 'BEARISH' : 'NETRAL';
+
+  const biasColor = isBull ? 'var(--ok)' : ind.trend.includes('downtrend') ? 'var(--danger)' : 'var(--warn)';
+
+  const obText = ind.nearOB.length
+    ? `Ada <strong>${ind.nearOB.length} Order Block</strong> aktif di dekat harga. ${ind.nearOB[0].type === 'bullish' ? 'OB bullish' : 'OB bearish'} di zona <strong>${formatPrice(ind.nearOB[0].bottom)} – ${formatPrice(ind.nearOB[0].top)}</strong>. Ini bisa menjadi area reaksi harga.`
+    : `Tidak ada Order Block yang belum mitigated dalam radius 3×ATR dari harga saat ini.`;
+
+  const fvgText = ind.nearFVG.length
+    ? `<strong>${ind.nearFVG.length} FVG</strong> belum terisi. FVG ${ind.nearFVG[0].type === 'bullish' ? 'bullish' : 'bearish'} di <strong>${formatPrice(ind.nearFVG[0].bottom)} – ${formatPrice(ind.nearFVG[0].top)}</strong> dapat bertindak sebagai magnet harga.`
+    : `Tidak ada FVG signifikan yang dekat dengan harga.`;
+
+  const sweepText = ind.liquiditySweeps.length
+    ? `Terdeteksi <strong>${ind.liquiditySweeps.length} liquidity sweep</strong> dalam 20 swing terakhir. Sweep terakhir: <strong>${ind.liquiditySweeps[ind.liquiditySweeps.length - 1].type}</strong> di <strong>${formatPrice(ind.liquiditySweeps[ind.liquiditySweeps.length - 1].price)}</strong>.`
+    : `Belum ada liquidity sweep yang jelas.`;
+
+  const bosText = ind.bos
+    ? `Struktur pasar menunjukkan <strong>BOS ${ind.bos.type}</strong> pada level <strong>${formatPrice(ind.bos.level)}</strong>. Ini mengkonfirmasi bias ${ind.bos.type === 'bullish' ? 'naik' : 'turun'}.`
+    : `Belum ada Break of Structure yang terkonfirmasi. Struktur masih dalam konsolidasi.`;
+
+  const volText = `Volume ${ind.volumeSignal.toLowerCase()} (${ind.volRatio.toFixed(1)}× rata-rata 20 candle). ${ind.volRatio > 1.5 ? 'Ledakan volume bisa menandakan partisipasi institusional.' : ind.volRatio < 0.7 ? 'Volume rendah — pergerakan mungkin kurang reliable.' : 'Volume dalam kisaran normal.'}`;
+
+  const pullbackText = ind.isPullback
+    ? `Candle terakhir menunjukkan <strong>pullback</strong> dengan body kecil terhadap range. Dalam tren ${ind.trend}, ini bisa menjadi peluang entry jika ada konfirmasi.`
+    : `Tidak ada pola pullback yang signifikan pada candle terakhir.`;
+
+  const html = `
+    <div style="margin-bottom:10px"><span style="background:${biasColor}22;color:${biasColor};padding:3px 10px;border-radius:6px;font-size:11px;font-weight:700">BIAS: ${dir}</span></div>
+    <strong>Struktur Pasar</strong><br>${bosText}<br><br>
+    <strong>Order Block</strong><br>${obText}<br><br>
+    <strong>Fair Value Gap</strong><br>${fvgText}<br><br>
+    <strong>Liquidity Sweep</strong><br>${sweepText}<br><br>
+    <strong>Volume</strong><br>${volText}<br><br>
+    <strong>Candle Pullback</strong><br>${pullbackText}<br><br>
+    <strong>Support / Resistance Terdekat</strong><br>
+    Support: <strong>${ind.nearestSupport ? formatPrice(ind.nearestSupport) : '—'}</strong> · Resistance: <strong>${ind.nearestResistance ? formatPrice(ind.nearestResistance) : '—'}</strong>
+  `;
+
+  $('#aiReviewContent').innerHTML = html;
+}
+
+/* ============================================================
+   10. DEFILLAMA (background enrichment, non-blocking)
+   ============================================================ */
+async function fetchDefiLlamaTVL(symbol) {
+  try {
+    // Map common base assets to DefiLlama slugs
+    const map = {
+      ETH: 'ethereum', SOL: 'solana', BNB: 'binance', AVAX: 'avalanche',
+      MATIC: 'polygon', ARB: 'arbitrum', OP: 'optimism', LINK: 'chainlink',
+      UNI: 'uniswap', AAVE: 'aave', MKR: 'maker', CRV: 'curve',
+    };
+    const slug = map[symbol.replace('USDT', '')];
+    if (!slug) return null;
+    const res = await fetch(`${DEFILLAMA_API}/protocol/${slug}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.tvl || null;
+  } catch { return null; }
+}
+
+/* ============================================================
+   11. RISK/REWARD CALCULATOR
+   ============================================================ */
+function initRiskCalculator() {
+  const inputs = ['rrEntry', 'rrSL', 'rrTP1', 'rrTP2'].map(id => document.getElementById(id));
+  const result = document.getElementById('rrResult');
+
+  function calc() {
+    const entry = parseFloat(inputs[0].value);
+    const sl = parseFloat(inputs[1].value);
+    const tp1 = parseFloat(inputs[2].value);
+    const tp2 = parseFloat(inputs[3].value);
+
+    if (!entry || !sl || !tp1) {
+      result.textContent = 'Isi harga Entry, Stop Loss, dan Take Profit 1';
+      result.style.color = 'var(--muted)';
+      return;
+    }
+    const risk = Math.abs(entry - sl);
+    const reward1 = Math.abs(tp1 - entry);
+    const rr1 = risk > 0 ? reward1 / risk : 0;
+
+    let msg = `R:R (TP1) = 1 : ${rr1.toFixed(2)}`;
+    let color = rr1 >= 2 ? 'var(--ok)' : rr1 >= 1.5 ? 'var(--warn)' : 'var(--danger)';
+
+    if (tp2) {
+      const reward2 = Math.abs(tp2 - entry);
+      const rr2 = risk > 0 ? reward2 / risk : 0;
+      msg += `  ·  TP2 = 1 : ${rr2.toFixed(2)}`;
+    }
+
+    result.textContent = msg;
+    result.style.color = color;
+  }
+
+  inputs.forEach(inp => inp.addEventListener('input', calc));
+  // Pre-fill from selected token if available
+  window._prefillRR = (entry, sl, tp1, tp2) => {
+    inputs[0].value = entry || '';
+    inputs[1].value = sl || '';
+    inputs[2].value = tp1 || '';
+    inputs[3].value = tp2 || '';
+    calc();
+  };
+}
+
+/* ============================================================
+   12. VIEW SWITCHING
+   ============================================================ */
+function initTabs() {
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $$('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      $$('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(`view-${btn.dataset.view}`).classList.add('active');
+
+      // When switching to R:R, prefill with last analysis if available
+      if (btn.dataset.view === 'risk' && state.selectedSymbol && state.indicators) {
+        const ind = state.indicators;
+        const entry = ind.lastPrice;
+        const isBull = ind.trend.includes('uptrend');
+        const sl = isBull ? entry - ind.lastATR * 1.2 : entry + ind.lastATR * 1.2;
+        const tp1 = isBull ? entry + ind.lastATR * 2.2 : entry - ind.lastATR * 2.2;
+        const tp2 = isBull ? entry + ind.lastATR * 3.8 : entry - ind.lastATR * 3.8;
+        if (window._prefillRR) window._prefillRR(entry.toFixed(6), sl.toFixed(6), tp1.toFixed(6), tp2.toFixed(6));
+      }
+    });
+  });
+}
+
+/* ============================================================
+   13. SEARCH
+   ============================================================ */
+function initSearch() {
+  let timer;
+  searchInput.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => renderTokenList(), 150);
+  });
+}
+
+/* ============================================================
+   14. BOOT
+   ============================================================ */
+async function boot() {
+  try {
+    scannerStatus.textContent = 'Mengambil daftar futures pairs…';
+    await fetchPairs();
+
+    scannerStatus.textContent = 'Menghubungkan feed real-time…';
+    connectWebSocket();
+
+    scannerDetail.textContent = 'DefiLlama siap · SMC engine aktif';
+    scannerStatus.textContent = 'Qubic siap menganalisa';
+
+    // Auto-select first pair
+    if (state.pairs.length > 0) {
+      selectSymbol(state.pairs[0].symbol);
+    }
+
+    initSearch();
+    initTabs();
+    initRiskCalculator();
+
+    // Resize chart on orientation change
+    window.addEventListener('resize', () => {
+      if (state.klines.length && state.indicators) {
+        drawChart(state.klines, state.indicators);
+      }
+    });
+
+  } catch (err) {
+    console.error(err);
+    scannerStatus.textContent = 'Gagal terhubung. Periksa koneksi.';
+    scannerDetail.textContent = err.message;
+    toast('Gagal memuat data. Coba refresh.');
+  }
+}
+
+boot();
+</script>
+</body>
+</html>
